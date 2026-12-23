@@ -2,6 +2,15 @@
 
 One short entry per W wave, newest first. The protocol is in `README.md`.
 
+## 20261223113000 · 1.3 · PNG export
+
+- Landed: `freeqrent-raster`, the optional crate on top of resvg the roadmap had planned since 2026-10-25 (SPEC §2.1): any SVG to PNG with the caller's fonts, written by the core's encoder. `freeqrent_svg_to_png` in the C ABI (feature `raster`, off by default; the symbol is always there and answers `raster_unavailable` without it) and `FreeQrent.svgToPng` in Dart (user define `png: true`).
+- Decisions: errors instead of gaps for images outside the SVG, since the first user prints sheets; opt-in builds, since resvg with text shaping triples the library; bytes come back through `freeqrent_dealloc`, not a string.
+- Dart dependencies: exact pins on `hooks` and `native_toolchain_rust` became ranges, tested at both ends, so the package resolves in a workspace whose other native packages are on `hooks` 1.x.
+- Docs: the Dart README recommended `flutter_svg`, which drops nested `<svg>`: logos vanish and codes with custom shapes stop scanning.
+- Checks: fmt, clippy, workspace tests with and without features, no_std, core deps, ffi smoke, deny, bindings generate and test. Conformance hashes unchanged.
+- Follow-up: ROADMAP (npm, Python, Go, a CLI flag, a fuzz target).
+
 ## 20261124170545 · 1.3 · Glass: the slab, texture on the plate, sharp exports
 
 - Landed: the dome is now one slab of glass over the whole code (Pixelux-Glass's lens curve, sin(t^¼·π/2), on a rounded square of the code and its halo) that squeezes the photo toward its rim, frostier there, with a thin light edge; the per-module pull it replaces moved under 1% of pixels. Texture is plate-only, its dips held within 0.12 of the plate; finder glass stays flat. Above texture 0.2, `GlassNeedsZxing`.

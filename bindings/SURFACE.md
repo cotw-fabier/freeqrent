@@ -17,6 +17,7 @@ The CLI's tests keep this page current: every flag in `freeqrent --help` has to 
 | `palette_from_html(text, opts)` | `--palette-from-html FILE` | a palette result |
 | `presets()` | the `--preset` names | the preset names |
 | `version()` | | the library version |
+| `svg_to_png(svg, width, fonts)` | | a PNG (SPEC §2.1); C ABI and Dart only, in builds that include it |
 
 A payload is text (UTF-8, segmented like the CLI's `TEXT`) or bytes. Every function takes the document as JSON text; a language's typed style objects serialize to it.
 

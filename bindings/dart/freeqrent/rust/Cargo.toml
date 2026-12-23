@@ -15,6 +15,10 @@ publish = false
 # everywhere else.
 crate-type = ["staticlib", "cdylib"]
 
+[features]
+# FreeQrent.svgToPng; the hook turns it on for the user define `png: true`.
+raster = ["freeqrent-ffi/raster"]
+
 [dependencies]
 # freeqrent-doc's default feature set (SPEC §10.3) comes with it.
 freeqrent-ffi = { path = "../../../../crates/freeqrent-ffi" }

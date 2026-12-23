@@ -341,6 +341,7 @@ The CLI covers the whole style surface; `freeqrent --help` lists every flag. Tha
 | `freeqrent` | The core: encoder, styles, SVG writer, animation, palettes. No dependencies, `no_std` + `alloc`, no `unsafe`. |
 | `freeqrent-image` | PNG and JPEG decoding into the core's `Rgba8Image`. |
 | `freeqrent-verify` | Rasterizes a render with resvg and decodes it with ZXing and rqrr to prove it scans. |
+| `freeqrent-raster` | Optional PNG export: a render, or a label or sheet with codes in it, drawn by resvg with fonts you supply. |
 | `freeqrent-cli` | The `freeqrent` command-line tool. |
 | `freeqrent-doc` | The boundary every binding shares: Style documents (JSON) in; SVG, reports, plans and palettes out, with structured errors. |
 | `freeqrent-ffi` | The C ABI over `freeqrent-doc`, for Dart, Go and any other FFI host. |

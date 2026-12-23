@@ -44,6 +44,12 @@ int main(void) {
     expect(code == FREEQRENT_OK && strstr(out, "\"terminal\"") != NULL, "presets are listed");
     freeqrent_free(out);
 
+    uint8_t *png = NULL;
+    const char *svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 9 9\"/>";
+    code = freeqrent_svg_to_png((const uint8_t *)svg, strlen(svg), 9, NULL, NULL, 0, &png, &len);
+    expect(code == FREEQRENT_ERROR && len > 0 && png[0] == '{', "PNG export says it isn't built in");
+    freeqrent_dealloc(png, len);
+
     expect(freeqrent_presets(NULL, NULL) == FREEQRENT_INVALID, "a NULL out is invalid");
     expect(strcmp(freeqrent_version(), FREEQRENT_EXPECTED_VERSION) == 0, "the version");
 

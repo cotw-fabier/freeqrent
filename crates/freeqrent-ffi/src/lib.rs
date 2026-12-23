@@ -10,6 +10,9 @@
 //! returns is freed with [`freeqrent_free`]. Only a NULL `out` returns
 //! [`FREEQRENT_INVALID`], with nothing written.
 //!
+//! [`freeqrent_svg_to_png`] is the one exception: what it writes is bytes,
+//! freed with [`freeqrent_dealloc`].
+//!
 //! The functions are pure and safe to call from any thread at once.
 
 use std::ffi::{CStr, CString, c_char};
@@ -334,6 +337,130 @@ pub unsafe extern "C" fn freeqrent_palette_from_html(
             )
         })
     }
+}
+
+/// Draws the SVG `svg` (`svg_len` bytes of UTF-8) as a PNG `width` pixels
+/// wide, its height following the SVG's proportions (SPEC §2.1). Text is
+/// drawn with the `font_count` TrueType or OpenType files laid end to end in
+/// `fonts`, `font_lens[i]` bytes each; text in any other family is drawn in
+/// the first of them. Nothing else is read: no system fonts, no files, no
+/// network.
+///
+/// `*out` is `*out_len` bytes, the PNG or the error's JSON, and isn't
+/// NUL-terminated. Free it with [`freeqrent_dealloc`]`(*out, *out_len)`,
+/// not `freeqrent_free`.
+///
+/// A library built without the `raster` feature has this function too, and
+/// it always answers with the error `raster_unavailable`.
+///
+/// # Safety
+/// `svg` is NULL with `svg_len` 0, or valid for reads of `svg_len` bytes;
+/// `font_lens` is NULL with `font_count` 0, or valid for reads of
+/// `font_count` lengths; `fonts` is NULL when they add up to 0, or valid for
+/// reads of their sum; `out` and `out_len` are each NULL or writable. A NULL
+/// `out` or `out_len` returns [`FREEQRENT_INVALID`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn freeqrent_svg_to_png(
+    svg: *const u8,
+    svg_len: usize,
+    width: u32,
+    fonts: *const u8,
+    font_lens: *const usize,
+    font_count: usize,
+    out: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if out.is_null() || out_len.is_null() {
+        return FREEQRENT_INVALID;
+    }
+    let drawn = catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: the caller's promises about the inputs pass through.
+        let (svg, fonts) = unsafe {
+            (
+                bytes(svg, svg_len, "the SVG")?,
+                font_files(fonts, font_lens, font_count)?,
+            )
+        };
+        let svg = std::str::from_utf8(svg)
+            .map_err(|_| DocError::invalid_argument("the SVG isn't UTF-8"))?;
+        svg_to_png(svg, width, &fonts)
+    }))
+    .unwrap_or_else(|_| Err(internal("the library panicked")));
+    let (code, result) = match drawn {
+        Ok(png) => (FREEQRENT_OK, png),
+        Err(e) => (FREEQRENT_ERROR, e.to_json().into_bytes()),
+    };
+    let result = result.into_boxed_slice();
+    // SAFETY: both pointers are non-null, and the caller promised they're
+    // writable.
+    unsafe {
+        *out_len = result.len();
+        *out = Box::into_raw(result).cast();
+    }
+    code
+}
+
+/// The files laid end to end at `ptr`.
+///
+/// # Safety
+/// As for the fonts of [`freeqrent_svg_to_png`].
+unsafe fn font_files<'a>(
+    ptr: *const u8,
+    lens: *const usize,
+    count: usize,
+) -> Result<Vec<&'a [u8]>, DocError> {
+    if count == 0 {
+        return Ok(Vec::new());
+    }
+    if lens.is_null() {
+        return Err(DocError::invalid_argument("font_lens is NULL"));
+    }
+    // SAFETY: the caller promised `count` readable lengths.
+    let lens = unsafe { std::slice::from_raw_parts(lens, count) };
+    let total = lens
+        .iter()
+        .try_fold(0usize, |sum, len| sum.checked_add(*len))
+        .ok_or_else(|| DocError::invalid_argument("font_lens add up to too much"))?;
+    // SAFETY: the caller promised `fonts` is valid for their sum.
+    let mut rest = unsafe { bytes(ptr, total, "fonts") }?;
+    Ok(lens
+        .iter()
+        .map(|len| {
+            let (file, after) = rest.split_at(*len);
+            rest = after;
+            file
+        })
+        .collect())
+}
+
+#[cfg(feature = "raster")]
+fn svg_to_png(svg: &str, width: u32, fonts: &[&[u8]]) -> Result<Vec<u8>, DocError> {
+    use freeqrent_raster::{Options, RasterError, to_png};
+    let options = Options {
+        fonts,
+        ..Options::new(width)
+    };
+    to_png(svg, &options).map_err(|e| {
+        let detail = match &e {
+            RasterError::TooLarge { limit, max } => {
+                format!(r#"{{"limit":"{limit}","max":{max}}}"#)
+            }
+            RasterError::InvalidFont(index) => format!(r#"{{"index":{index}}}"#),
+            _ => "{}".to_string(),
+        };
+        DocError {
+            code: e.code(),
+            message: e.to_string(),
+            detail,
+        }
+    })
+}
+
+#[cfg(not(feature = "raster"))]
+fn svg_to_png(_: &str, _: u32, _: &[&[u8]]) -> Result<Vec<u8>, DocError> {
+    let mut e = DocError::invalid_argument("this build has no PNG export (feature `raster`)");
+    e.code = "raster_unavailable";
+    Err(e)
 }
 
 /// The preset names as a JSON array.

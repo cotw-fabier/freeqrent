@@ -23,6 +23,13 @@ Whenever an error renders anyway, `ScanReport.scannable` is false. `Style::allow
 - **Sharper exports:** `Glass::resolution` goes up to 96 px per module (was 32), so a raster export can bake the glass at its own density instead of upscaling the preview's (4096 px for a code up to about 43 modules across). 96 is physical: higher is clamped (`Checks::Off`) or refused. The layer is baked in bands of rows, and the photo under the glass is held at up to 32 px per module, so a 4096 px layer needs about 380 MB in WebAssembly instead of 2.6 GB. Output: shaped glass (anything but plain squares) changes in the last bits of its edge coverage, as the rasterizer now sums each row on its own; square glass is unchanged.
 - Output: every 1.2 glass style renders byte for byte as before (snapshots and conformance hashes unchanged).
 
+### PNG export
+
+- **New crate `freeqrent-raster`** (SPEC §2.1): `to_png(svg, &Options { width, fonts, limits })` draws a render, or a label or sheet with codes and text in it, with fonts you supply. It reads no system fonts, files or network, and has limits on input, output, embedded images and nesting. The core still has no dependencies.
+- C ABI: `freeqrent_svg_to_png`, behind the feature `raster` (off by default, about 3 MB). It writes bytes, freed with `freeqrent_dealloc`.
+- Dart: `FreeQrent.svgToPng` and `svgToPngAsync`, built in when the app sets the user define `freeqrent: png: true`. The package now takes a range of `hooks` (1.0.3 up to 3.0) and `native_toolchain_rust` (1.0.4 up to 1.1), so it resolves beside packages still on `hooks` 1.x.
+- Docs: `flutter_svg` drops nested `<svg>` content, so a centre logo and custom shapes disappear with it. The Dart README no longer recommends it for those.
+
 ### Boundary, CLI and bindings
 
 - Documents: `"checks"`; glass `"colors"`, `"texture"`, `"bevel"`, `"ior"`, `"dome"`, `"opacity"`; error code `glass_low_readability`. Schema and conformance regenerated (120 cases; no existing hash changed).

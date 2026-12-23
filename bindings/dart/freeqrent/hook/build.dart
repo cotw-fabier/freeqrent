@@ -7,9 +7,11 @@ import 'package:native_toolchain_rust/native_toolchain_rust.dart';
 
 void main(List<String> args) async {
   await build(args, (input, output) async {
-    await const RustBuilder(
+    await RustBuilder(
       // Matches the asset id the @Native bindings use (lib/src/ffi.dart).
       assetName: 'src/ffi.dart',
+      // PNG export adds about 3 MB, so an app asks for it.
+      features: [if (input.userDefines['png'] == true) 'raster'],
     ).run(input: input, output: output);
     // Cargo's dep-info lists the Rust sources but not the manifests, so a
     // version bump (CARGO_PKG_VERSION) wouldn't rebuild without these.
@@ -19,6 +21,7 @@ void main(List<String> args) async {
         '../../../crates/freeqrent/Cargo.toml',
         '../../../crates/freeqrent-doc/Cargo.toml',
         '../../../crates/freeqrent-ffi/Cargo.toml',
+        '../../../crates/freeqrent-raster/Cargo.toml',
         'rust/Cargo.toml',
       ])
         input.packageRoot.resolve(manifest),

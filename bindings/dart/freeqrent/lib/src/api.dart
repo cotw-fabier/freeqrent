@@ -108,6 +108,36 @@ abstract final class FreeQrent {
   /// The library version, the same in every package (e.g. `1.0.0`).
   static String get version => versionText();
 
+  /// Draws [svg] as a PNG [width] pixels wide. Any SVG works: a code from
+  /// [render], or a label or sheet with codes and text in it.
+  ///
+  /// Text is drawn with [fonts], the bytes of TrueType or OpenType files; a
+  /// family that isn't among them falls back to the first. Nothing else is
+  /// read: no system fonts, no files, no network.
+  ///
+  /// Needs a library built with PNG export, or it throws
+  /// `raster_unavailable`. Ask for it in your app's `pubspec.yaml` (the
+  /// workspace root's, in a workspace):
+  ///
+  /// ```yaml
+  /// hooks:
+  ///   user_defines:
+  ///     freeqrent:
+  ///       png: true
+  /// ```
+  static Uint8List svgToPng(
+    String svg, {
+    required int width,
+    List<Uint8List> fonts = const [],
+  }) => svgToPngBytes(svg, width, fonts);
+
+  /// [svgToPng] on a background isolate.
+  static Future<Uint8List> svgToPngAsync(
+    String svg, {
+    required int width,
+    List<Uint8List> fonts = const [],
+  }) => Isolate.run(() => svgToPngBytes(svg, width, fonts));
+
   /// [render] on a background isolate.
   static Future<String> renderAsync(Object payload, {Object? style}) {
     final json = styleJson(style);

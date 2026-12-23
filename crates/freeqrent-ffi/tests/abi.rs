@@ -331,3 +331,113 @@ fn calls_from_many_threads_agree() {
         assert!(t.join().unwrap().iter().all(|svg| *svg == want));
     }
 }
+
+/// One `freeqrent_svg_to_png` call: `(code, bytes)`.
+fn png(svg: &[u8], width: u32, fonts: &[&[u8]]) -> (i32, Vec<u8>) {
+    let lens: Vec<usize> = fonts.iter().map(|f| f.len()).collect();
+    let files = fonts.concat();
+    let (mut out, mut len) = (null_mut(), 0usize);
+    // SAFETY: valid pointers for the call.
+    let code = unsafe {
+        freeqrent_svg_to_png(
+            svg.as_ptr(),
+            svg.len(),
+            width,
+            files.as_ptr(),
+            lens.as_ptr(),
+            lens.len(),
+            &mut out,
+            &mut len,
+        )
+    };
+    // SAFETY: `len` bytes from the library, freed once with their length.
+    let bytes = unsafe {
+        let bytes = std::slice::from_raw_parts(out, len).to_vec();
+        freeqrent_dealloc(out, len);
+        bytes
+    };
+    (code, bytes)
+}
+
+const LABEL: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 30"><text x="2" y="22" font-size="20">Drill</text></svg>"##;
+
+#[test]
+fn png_edge_cases() {
+    let (mut out, mut len) = (null_mut(), 0usize);
+    let call = |svg, svg_len, lens, count, out, out_len| {
+        // SAFETY: every pointer is valid or a NULL the function documents.
+        unsafe { freeqrent_svg_to_png(svg, svg_len, 9, null(), lens, count, out, out_len) }
+    };
+    let (svg, n) = (LABEL.as_ptr(), LABEL.len());
+    assert_eq!(
+        call(svg, n, null(), 0, null_mut(), &mut len),
+        FREEQRENT_INVALID
+    );
+    assert_eq!(
+        call(svg, n, null(), 0, &mut out, null_mut()),
+        FREEQRENT_INVALID
+    );
+    let overflow = [usize::MAX, 2];
+    for (svg, svg_len, lens, count) in [
+        (null(), 4, null(), 0),
+        (svg, n, null(), 1),
+        (svg, n, [3usize].as_ptr(), 1),
+        (svg, n, overflow.as_ptr(), 2),
+    ] {
+        assert_eq!(
+            call(svg, svg_len, lens, count, &mut out, &mut len),
+            FREEQRENT_ERROR
+        );
+        // SAFETY: `len` bytes from the library, freed once.
+        let text = unsafe { String::from_utf8_lossy(std::slice::from_raw_parts(out, len)) };
+        assert!(text.contains(r#""code":"invalid_argument""#), "{text}");
+        // SAFETY: as above.
+        unsafe { freeqrent_dealloc(out, len) };
+    }
+    let (code, error) = png(b"\xff\xfe", 9, &[]);
+    assert_eq!(code, FREEQRENT_ERROR);
+    assert!(json::parse(std::str::from_utf8(&error).unwrap()).is_ok());
+}
+
+#[cfg(not(feature = "raster"))]
+#[test]
+fn png_needs_the_raster_feature() {
+    let (code, error) = png(LABEL, 90, &[]);
+    assert_eq!(code, FREEQRENT_ERROR);
+    assert!(
+        String::from_utf8(error)
+            .unwrap()
+            .contains("raster_unavailable")
+    );
+}
+
+#[cfg(feature = "raster")]
+#[test]
+fn png_is_the_crates_own() {
+    let font: &[u8] =
+        include_bytes!("../../freeqrent-raster/tests/fonts/Inter-SemiBold.subset.ttf");
+    let options = freeqrent_raster::Options {
+        fonts: &[font, font],
+        ..freeqrent_raster::Options::new(90)
+    };
+    let want = freeqrent_raster::to_png(std::str::from_utf8(LABEL).unwrap(), &options).unwrap();
+    assert_eq!(png(LABEL, 90, &[font, font]), (FREEQRENT_OK, want));
+
+    for (svg, width, fonts, code, detail) in [
+        (b"<svg".as_slice(), 9, vec![], "invalid_svg", "{}"),
+        (LABEL, 9, vec![font, b"x"], "invalid_font", r#"{"index":1}"#),
+        (
+            LABEL,
+            1 << 30,
+            vec![],
+            "raster_too_large",
+            r#"{"limit":"pixels","max":40000000}"#,
+        ),
+    ] {
+        let (status, error) = png(svg, width, &fonts);
+        assert_eq!(status, FREEQRENT_ERROR);
+        let error = json::parse(std::str::from_utf8(&error).unwrap()).unwrap();
+        assert_eq!(string(field(&error, "code")), code);
+        assert_eq!(compact(field(&error, "detail")), detail);
+    }
+}

@@ -153,6 +153,40 @@ String paletteFromHtmlText(String html, String optsJson) => using((arena) {
   );
 });
 
+/// `freeqrent_svg_to_png`.
+Uint8List svgToPngBytes(String svg, int width, List<Uint8List> fonts) {
+  RangeError.checkValueInInterval(width, 1, 0xffffffff, 'width');
+  return using((arena) {
+    final text = utf8.encode(svg);
+    final files = arena<Uint8>(
+      fonts.fold(1, (total, file) => total + file.length),
+    );
+    final lens = arena<Size>(fonts.length + 1);
+    var at = 0;
+    for (final (i, file) in fonts.indexed) {
+      (files + at).asTypedList(file.length).setAll(0, file);
+      lens[i] = file.length;
+      at += file.length;
+    }
+    final out = arena<Pointer<Uint8>>();
+    final outLen = arena<Size>();
+    final code = freeqrentSvgToPng(
+      _buffer(arena, text),
+      text.length,
+      width,
+      files,
+      lens,
+      fonts.length,
+      out,
+      outLen,
+    );
+    final result = Uint8List.fromList(out.value.asTypedList(outLen.value));
+    freeqrentDealloc(out.value, outLen.value);
+    if (code == okCode) return result;
+    throw FreeQrentException.parse(utf8.decode(result));
+  });
+}
+
 /// `freeqrent_presets`.
 String presetsText() => using((arena) => _call(arena, freeqrentPresets));
 

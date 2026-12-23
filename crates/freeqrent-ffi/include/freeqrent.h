@@ -64,6 +64,19 @@ int32_t freeqrent_palette_from_css(const char *css, const char *opts_json,
 int32_t freeqrent_palette_from_html(const char *html, const char *opts_json,
                                     char **out, size_t *out_len);
 
+/* Draws an SVG (svg_len bytes of UTF-8) as a PNG, width pixels wide. Text
+ * uses the font_count TrueType or OpenType files laid end to end in fonts,
+ * font_lens[i] bytes each; nothing else is read: no system fonts, no files,
+ * no network.
+ *
+ * Unlike every other function, *out is *out_len bytes (the PNG, or the
+ * error's JSON) without a terminating NUL. Free it with
+ * freeqrent_dealloc(*out, *out_len), not freeqrent_free. Built without the
+ * "raster" feature, it always returns the error raster_unavailable. */
+int32_t freeqrent_svg_to_png(const uint8_t *svg, size_t svg_len, uint32_t width,
+                             const uint8_t *fonts, const size_t *font_lens,
+                             size_t font_count, uint8_t **out, size_t *out_len);
+
 /* The preset names as a JSON array. */
 int32_t freeqrent_presets(char **out, size_t *out_len);
 

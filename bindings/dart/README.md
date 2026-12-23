@@ -36,7 +36,26 @@ final svg = FreeQrent.render(
 );
 ```
 
-In Flutter, draw a static code with `flutter_svg` (`SvgPicture.string(svg)`), or an animated one natively:
+**Don't draw codes with a logo or custom shapes in `flutter_svg`.** It ignores nested `<svg>` elements, which is how a logo and SVG shapes are embedded: the logo vanishes, and a code whose modules or finders are custom shapes stops scanning. In Flutter, use `FreeQrentAnimated` (below; without an intro it's a still code) or a PNG. `SvgPicture.string(svg)` is fine for a plain static code.
+
+For a PNG, on a server or in an app:
+
+```dart
+final png = FreeQrent.svgToPng(svg, width: 600);
+// A label or a whole sheet works too, with text in fonts you supply:
+final sheet = FreeQrent.svgToPng(sheetSvg, width: 1749, fonts: [interBytes]);
+```
+
+PNG export adds about 3 MB to the library, so it's off until your app's `pubspec.yaml` (the workspace root's, in a workspace) asks for it; until then `svgToPng` throws `raster_unavailable`:
+
+```yaml
+hooks:
+  user_defines:
+    freeqrent:
+      png: true
+```
+
+Animated codes are drawn natively:
 
 ```dart
 import 'package:freeqrent_flutter/freeqrent_flutter.dart';
@@ -87,7 +106,7 @@ What it plays: every keyframe property the plan carries (opacity, scale, scaleY,
 ```sh
 cd freeqrent
 dart pub get
-dart test                      # 112 tests: the 77 conformance cases, typed styles, errors, payloads, isolates
+dart test                      # the conformance cases, typed styles, errors, payloads, isolates, PNG export
 dart run tool/bench.dart       # timings across the FFI
 
 cd ../freeqrent_flutter

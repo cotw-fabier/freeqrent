@@ -152,3 +152,32 @@ external Pointer<Char> freeqrentVersion();
 
 @Native<Void Function(Pointer<Char>)>(symbol: 'freeqrent_free', isLeaf: true)
 external void freeqrentFree(Pointer<Char> s);
+
+@Native<
+  Int32 Function(
+    Pointer<Uint8>,
+    Size,
+    Uint32,
+    Pointer<Uint8>,
+    Pointer<Size>,
+    Size,
+    Pointer<Pointer<Uint8>>,
+    Pointer<Size>,
+  )
+>(symbol: 'freeqrent_svg_to_png')
+external int freeqrentSvgToPng(
+  Pointer<Uint8> svg,
+  int svgLen,
+  int width,
+  Pointer<Uint8> fonts,
+  Pointer<Size> fontLens,
+  int fontCount,
+  Pointer<Pointer<Uint8>> out,
+  Pointer<Size> outLen,
+);
+
+@Native<Void Function(Pointer<Uint8>, Size)>(
+  symbol: 'freeqrent_dealloc',
+  isLeaf: true,
+)
+external void freeqrentDealloc(Pointer<Uint8> ptr, int len);

@@ -1,0 +1,27 @@
+[package]
+name = "freeqrent-raster"
+description = "Draws freeQRent SVGs, and artwork around them, as PNG with fonts you supply"
+keywords = ["qr", "png", "svg", "raster"]
+categories = ["multimedia::images", "rendering"]
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+freeqrent = { path = "../freeqrent", version = "1.3.0" }
+imagesize = "0.15.0"
+# No system fonts and no memory-mapped files: text is drawn with the caller's
+# fonts and nothing is read from disk.
+resvg = { version = "0.49.0", default-features = false, features = ["raster-images", "text"] }
+
+[dev-dependencies]
+freeqrent-verify = { path = "../freeqrent-verify" }
+png = "0.18.1"
+
+[lints]
+workspace = true

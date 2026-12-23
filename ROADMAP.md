@@ -6,7 +6,7 @@ Each item says where it came from, so we remember why it's here.
 
 ## Output formats
 
-- **PNG/raster export:** an optional crate on top of resvg. Deferred 2026-10-25 to stay focused on SVG.
+- **PNG export, the rest** (W20261223113000 built `freeqrent-raster`, the C ABI and Dart; SPEC §2.1): npm, Python and Go; a CLI flag (`-o code.png`); a fuzz target for `to_png`; reporting characters no supplied font has.
 - **Lottie export** from `AnimationPlan`. Deferred 2026-10-25.
 - **Android VectorDrawable / AnimatedVectorDrawable** export. Deferred 2026-10-25.
 - **SMIL fallback** for animation, for environments that ignore CSS animation in SVG (SPEC §8.4).
