@@ -196,7 +196,18 @@ void main() {
       QrStyle(
         modules: const QrModuleShape.glyph(svg: logoSvg),
         finders: QrFinders(
-          ring: QrRing.glyph(raster: Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+          ring: QrRing.glyph(
+            raster: Uint8List.fromList([
+              0x89,
+              0x50,
+              0x4e,
+              0x47,
+              0x0d,
+              0x0a,
+              0x1a,
+              0x0a,
+            ]),
+          ),
           eye: const QrEye.glyph(svg: logoSvg, keepColors: true),
         ),
       ),
